@@ -3893,7 +3893,7 @@ function initializeWinterScene(): void {
       const near = i >= 92;
       const middle = i >= 55 && !near;
       flake.className = "winter-flake" + (near ? " winter-flake-near" : middle ? " winter-flake-mid" : "");
-      const size = near ? 5 + Math.random() * 6 : middle ? 2.4 + Math.random() * 3 : 1 + Math.random() * 2;
+      const size = near ? 3 + Math.random() * 3 : middle ? 1.5 + Math.random() * 1.8 : 0.8 + Math.random() * 1.1;
       const duration = near ? 8 + Math.random() * 8 : middle ? 10 + Math.random() * 9 : 14 + Math.random() * 12;
       flake.style.setProperty("--snow-x", (Math.random() * 115 - 10) + "%");
       flake.style.setProperty("--snow-size", String(size));
