@@ -15443,3 +15443,82 @@ html.spotify-embed-active.spotify-embed-compact .room-performance-wash {
 .dj-wrap > #songChangeAlbumLayer { z-index: 5; }
 .dj-wrap > #songChangeHands { z-index: 6; }
 .dj-wrap > .dj-held-record-canvas { z-index: 7; }
+
+/* Automatic winter scene: December 1 through January 3, local calendar.
+   Restrict weather to the central skyline within the calibrated base layer. */
+.winter-window-snow {
+  display: none;
+  position: absolute;
+  left: 37.5%;
+  top: 36.5%;
+  width: 28%;
+  height: 20%;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  container-type: inline-size;
+  background: linear-gradient(180deg, rgba(184,216,240,.10), rgba(212,232,248,.15));
+  mask-image: radial-gradient(ellipse 75% 85% at 50% 50%, #000 65%, transparent 100%);
+}
+:root.winter-scene-active .winter-window-snow { display: block; }
+.winter-flake {
+  position: absolute;
+  left: var(--snow-x);
+  top: -10%;
+  width: calc(var(--snow-size) * var(--room-unit));
+  height: calc(var(--snow-size) * var(--room-unit));
+  border-radius: 50%;
+  background: #e6f4ff;
+  opacity: .63;
+  animation: winterSnowFall var(--snow-duration) linear var(--snow-delay) infinite;
+}
+.winter-flake-mid { opacity: .83; background: #f5fbff; }
+.winter-flake-near {
+  opacity: .84;
+  background: radial-gradient(circle, #fff 15%, rgba(244,250,255,.92) 36%, rgba(221,238,255,.55) 60%, transparent 75%);
+}
+.winter-flake-crystal {
+  background: none;
+  color: #f5fbff;
+  font-size: calc(var(--snow-size) * 2.2 * var(--room-unit));
+  line-height: 1;
+}
+@keyframes winterSnowFall {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--snow-drift), 48cqw); }
+}
+/* Existing bulb positions and utility settings stay intact. */
+:root.winter-scene-active .string-light-point:nth-child(odd) {
+  --string-light-core-rgb: 255, 65, 75;
+  --string-light-tint-rgb: 235, 16, 35;
+  --string-light-ambient-rgb: 255, 39, 48;
+  --winter-bulb-delay: 0s;
+}
+:root.winter-scene-active .string-light-point:nth-child(even) {
+  --string-light-core-rgb: 65, 255, 112;
+  --string-light-tint-rgb: 12, 208, 65;
+  --string-light-ambient-rgb: 25, 255, 91;
+  --winter-bulb-delay: -1.1s;
+}
+:root.winter-scene-active .string-light-overlay:not(.string-lights-editing) .string-light-point {
+  animation: winterBulbPulse 2.2s ease-in-out var(--winter-bulb-delay) infinite;
+  animation-play-state: running;
+}
+:root.winter-scene-active .string-light-overlay .string-light-glow {
+  opacity: 1;
+  background: radial-gradient(circle, rgba(var(--string-light-core-rgb), .65), rgba(var(--string-light-tint-rgb), .35) 35%, transparent 72%);
+}
+:root.winter-scene-active .string-light-core {
+  background: radial-gradient(circle at 38% 33%, #fff 0 8%, rgb(var(--string-light-core-rgb)) 25%, rgb(var(--string-light-tint-rgb)) 73%, #241b20 100%);
+}
+@keyframes winterBulbPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .48; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .winter-flake { animation-play-state: paused; }
+  :root.winter-scene-active .string-light-overlay:not(.string-lights-editing) .string-light-point {
+    animation: none; opacity: .9;
+  }
+}

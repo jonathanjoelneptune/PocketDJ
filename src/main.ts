@@ -3874,6 +3874,45 @@ function bindSessionWallAlbumControls(): void {
 }
 
 
+// Seasonal presentation only: no persisted preferences or playback state changes.
+function initializeWinterScene(): void {
+  const snow = document.querySelector<HTMLElement>("#winterWindowSnow");
+  if (!snow) return;
+  const refresh = () => {
+    const now = new Date();
+    const active = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 3);
+    document.documentElement.classList.toggle("winter-scene-active", active);
+    if (!active) {
+      snow.replaceChildren();
+      return;
+    }
+    if (snow.childElementCount) return;
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < 112; i++) {
+      const flake = document.createElement("span");
+      const near = i >= 92;
+      const middle = i >= 55 && !near;
+      flake.className = "winter-flake" + (near ? " winter-flake-near" : middle ? " winter-flake-mid" : "");
+      const size = near ? 5 + Math.random() * 6 : middle ? 2.4 + Math.random() * 3 : 1 + Math.random() * 2;
+      const duration = near ? 8 + Math.random() * 8 : middle ? 10 + Math.random() * 9 : 14 + Math.random() * 12;
+      flake.style.setProperty("--snow-x", (Math.random() * 115 - 10) + "%");
+      flake.style.setProperty("--snow-size", String(size));
+      flake.style.setProperty("--snow-duration", duration + "s");
+      flake.style.setProperty("--snow-delay", (-Math.random() * duration) + "s");
+      flake.style.setProperty("--snow-drift", (Math.random() * 22 - 11).toFixed(1) + "cqw");
+      if (middle && i % 4 === 0) {
+        flake.classList.add("winter-flake-crystal");
+        flake.textContent = "❄";
+      }
+      fragment.appendChild(flake);
+    }
+    snow.appendChild(fragment);
+  };
+  refresh();
+  window.setInterval(refresh, 60_000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+}
+
 async function boot(): Promise<void> {
   if (!loadClientId()) saveClientId(STANDARD_SPOTIFY_CLIENT_ID);
   applyStringLightPresetMigration();
@@ -3914,6 +3953,7 @@ async function boot(): Promise<void> {
   initializeSpotifyEmbed();
   initializeRoomSpotlights();
   initializeRoomParticles();
+  initializeWinterScene();
   initializeRoomLightBars();
   initializePerformanceLighting();
   initializePartyMode();

@@ -157,6 +157,7 @@ export function renderShell(state: AppState): void {
         <svg id="sessionAlbumGuideOverlay" class="session-album-guide-overlay" viewBox="0 0 1764 992" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div id="stringLightOverlay" class="string-light-overlay" aria-hidden="true"></div>
         <div id="ambientTwinkleOverlay" class="ambient-twinkle-overlay" aria-hidden="true"></div>
+        <div id="winterWindowSnow" class="winter-window-snow" aria-hidden="true"></div>
         <div id="ambientMusicGlow" class="ambient-music-glow" aria-hidden="true"></div>
         <!-- Scene-wide resting darkness fades away at playback; no animated GPU filter. -->
         <div id="roomPlaybackDimmer" class="room-playback-dimmer" aria-hidden="true"></div>
