@@ -1,0 +1,86 @@
+{
+  "a44": {
+    "label": "Forward / neutral",
+    "offset": [
+      0,
+      0
+    ]
+  },
+  "a47": {
+    "label": "Looking down right",
+    "offset": [
+      -3,
+      0
+    ]
+  },
+  "a48": {
+    "label": "Looking down left",
+    "offset": [
+      2,
+      0
+    ]
+  },
+  "a10": {
+    "label": "Tilted / eyes closed",
+    "offset": [
+      8,
+      -1
+    ]
+  },
+  "a4": {
+    "label": "Smiling / looking right",
+    "offset": [
+      -9,
+      -14
+    ]
+  },
+  "a14": {
+    "label": "Focused / lowered",
+    "offset": [
+      -12,
+      -16
+    ]
+  },
+  "a36": {
+    "label": "Attentive",
+    "offset": [
+      2,
+      0
+    ]
+  },
+  "a37": {
+    "label": "Forward / open mouth",
+    "offset": [
+      1,
+      0
+    ]
+  },
+  "a38": {
+    "label": "Forward / calm",
+    "offset": [
+      1,
+      0
+    ]
+  },
+  "i10": {
+    "label": "Side glance",
+    "offset": [
+      7,
+      0
+    ]
+  },
+  "i11": {
+    "label": "Forward / serious",
+    "offset": [
+      1,
+      0
+    ]
+  },
+  "i12": {
+    "label": "Forward / relaxed",
+    "offset": [
+      0,
+      0
+    ]
+  }
+}

@@ -20,31 +20,57 @@ const CAL={
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)), rad=d=>d*Math.PI/180;
 function arm(src,target,contact,elbow,angle=0){return {src,target,contact,elbow,angle,action:ACTIONS[target][0],amount:100};}
 const PRESETS=[
- {id:'P01',name:'Crossfader focus',desc:'Left platter, right crossfader · compact reach',shift:[-4,0],stance:0,nod:3,left:arm('a44','left',[163,393],[169,287],-8),right:arm('a10','mixer',[305,432],[380,312],6)},
- {id:'P02',name:'Shoulder drop',desc:'Right platter · left cue-button taps',shift:[9,7],stance:4,nod:3,left:arm('a14','pad',[246,412],[198,316],-4),right:arm('a48','right',[446,393],[453,277],9)},
- {id:'P03',name:'Outer groove / EQ',desc:'Left outer groove · right rear mixer controls',shift:[-8,1],stance:6,nod:2,left:arm('a4','left',[129,400],[148,301],-12),right:arm('a4','eq',[323,400],[399,295],-7)},
- {id:'P04',name:'Reverse sweep',desc:'Right inner groove · left hand braced',shift:[3,0],stance:2,nod:4,left:arm('a14','brace',[262,438],[177,318],12),right:arm('a44','right',[403,408],[413,285],-15)},
- {id:'P05',name:'Tucked-in double',desc:'Both platters · close elbows',shift:[0,0],stance:-5,nod:3,left:arm('a10','left',[188,393],[207,301],4),right:arm('a48','right',[408,393],[393,301],-6)},
- {id:'P06',name:'Wide double',desc:'Outer records · wide elbows and stance',shift:[0,0],stance:10,nod:4,left:arm('a47','left',[132,392],[134,287],-14),right:arm('a48','right',[462,392],[478,286],14)},
- {id:'P07',name:'Low mix',desc:'Forward lean · left mixer, right platter',shift:[-12,13],stance:7,nod:2,left:arm('a14','eq',[269,400],[186,314],0),right:arm('a10','right',[422,406],[425,316],-6)},
- {id:'P08',name:'Relaxed pocket',desc:'Left platter · right button taps',shift:[4,-4],stance:-2,nod:3,left:arm('a48','left',[177,403],[190,286],7),right:arm('a4','pad',[341,408],[405,293],3)},
- {id:'P09',name:'Double-hand right',desc:'Two contact points on right platter',shift:[15,7],stance:6,nod:3,left:arm('a14','right',[388,398],[309,301],-14),right:arm('a48','right',[454,406],[462,296],9)},
- {id:'P10',name:'Cross-body scratch',desc:'Right hand crossing to left platter · left at mixer',shift:[-19,10],stance:8,nod:2,left:arm('a14','mixer',[267,432],[184,312],5),right:arm('a10','left',[207,400],[305,292],8)}
+ {id:'P01',head:'a44',name:'Crossfader focus',desc:'Left platter, right crossfader · compact reach',shift:[-4,0],stance:0,nod:3,left:arm('a44','left',[163,393],[169,287],-8),right:arm('a10','mixer',[305,432],[380,312],6)},
+ {id:'P02',head:'a47',name:'Shoulder drop',desc:'Right platter · left cue-button taps',shift:[9,7],stance:4,nod:3,left:arm('a14','pad',[246,412],[198,316],-4),right:arm('a48','right',[446,393],[453,277],9)},
+ {id:'P03',head:'a48',name:'Outer groove / EQ',desc:'Left outer groove · right rear mixer controls',shift:[-8,1],stance:6,nod:2,left:arm('a4','left',[129,400],[148,301],-12),right:arm('a4','eq',[323,400],[399,295],-7)},
+ {id:'P04',head:'a10',name:'Reverse sweep',desc:'Right inner groove · left hand braced',shift:[3,0],stance:2,nod:4,left:arm('a14','brace',[262,438],[177,318],12),right:arm('a44','right',[403,408],[413,285],-15)},
+ {id:'P05',head:'a36',name:'Tucked-in double',desc:'Both platters · close elbows',shift:[0,0],stance:-5,nod:3,left:arm('a10','left',[188,393],[207,301],4),right:arm('a48','right',[408,393],[393,301],-6)},
+ {id:'P06',head:'i12',name:'Wide double',desc:'Outer records · wide elbows and stance',shift:[0,0],stance:10,nod:4,left:arm('a47','left',[132,392],[134,287],-14),right:arm('a48','right',[462,392],[478,286],14)},
+ {id:'P07',head:'a14',name:'Low mix',desc:'Forward lean · left mixer, right platter',shift:[-12,13],stance:7,nod:2,left:arm('a14','eq',[269,400],[186,314],0),right:arm('a10','right',[422,406],[425,316],-6)},
+ {id:'P08',head:'a4',name:'Relaxed pocket',desc:'Left platter · right button taps',shift:[4,-4],stance:-2,nod:3,left:arm('a48','left',[177,403],[190,286],7),right:arm('a4','pad',[341,408],[405,293],3)},
+ {id:'P09',head:'a47',name:'Double-hand right',desc:'Two contact points on right platter',shift:[15,7],stance:6,nod:3,left:arm('a14','right',[388,398],[309,301],-14),right:arm('a48','right',[454,406],[462,296],9)},
+ {id:'P10',head:'a48',name:'Cross-body scratch',desc:'Right hand crossing to left platter · left at mixer',shift:[-19,10],stance:8,nod:2,left:arm('a14','mixer',[267,432],[184,312],5),right:arm('a10','left',[207,400],[305,292],8)}
 ];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const cn=()=>{let c=document.createElement('canvas');c.width=W;c.height=H;return c};
 const ctx=c=>{let g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;return g};
 const image=async url=>{let i=new Image();i.src=url;await i.decode();return i};
 const assets={};
+const headId=p=>p.head||'a44';
+const HEAD_PIVOT=[295,216];
+
 async function initAssets(data){
  for(let key of ['deck','body','head'])assets[key]=await image(data[key]);
+ assets.heads={};for(let [id,h] of Object.entries(data.heads)){
+  const art=await image(h.art),c=cn(),g=ctx(c);g.drawImage(art,0,0);const a=g.getImageData(0,0,W,H).data;
+  let area=0;for(let i=3;i<a.length;i+=4)if(a[i]>=110)area++;
+  assets.heads[id]={...h,art,area};
+ }
+
  assets.arms={};
  for(let [id,v] of Object.entries(data.arms)){assets.arms[id]={};for(let side of ['left','right'])assets.arms[id][side]=await image(v[side]);}
  // Retain original torso pixels. Clip stray repaired sleeve edges at the
  // shoulder/armhole; restore the shoulder seam with the original upper sleeves.
  const c=cn(),g=ctx(c);
  g.save();g.beginPath();[[230,168],[362,168],[381,213],[392,263],[376,291],[373,388],[219,388],[217,294],[199,265],[213,214]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
- g.drawImage(assets.body,0,0);g.drawImage(assets.arms.a44.left,0,0);g.drawImage(assets.arms.a44.right,0,0);g.restore();assets.torso=c;
+ g.drawImage(assets.body,0,0);g.drawImage(assets.arms.a44.left,0,0);g.drawImage(assets.arms.a44.right,0,0);g.restore();
+ // The old A44 head cutout left thin ear/hood slivers above the collar.
+ // Keep the original shoulder art, trim those slivers, and rebuild ONLY
+ // the transparent inside of the neck socket with actual hoodie pixels.
+ g.clearRect(0,0,W,188);
+ const torso=g.getImageData(0,0,W,H),original=torso.data.slice();
+ for(let x=250;x<=342;x++){
+  const top=207+Math.round(6*(1-Math.abs(x-296)/46));
+  for(let y=top;y<=239;y++){
+   let i=(y*W+x)*4;if(original[i+3]>=110)continue;
+   let sy=232+((y-top)%6),sx=clamp(x,250,342);
+   while(sy<244&&original[(sy*W+sx)*4+3]<110)sy++;
+   const j=(sy*W+sx)*4;
+   if(original[j+3]<110)continue;
+   for(let k=0;k<3;k++)torso.data[i+k]=Math.round(original[j+k]*.79);torso.data[i+3]=255;
+  }
+ }
+ g.putImageData(torso,0,0);assets.torso=c;
  const legs=cn();ctx(legs).drawImage(assets.body,0,538,W,H-538,0,538,W,H-538);assets.legs=legs;
  return assets;
 }
@@ -275,6 +301,61 @@ function armIntegrity(layer,torso,rig,sourceImage){
  if(!contactIntegrity(rig))faults.push('Contact outside target');
  return {pass:!faults.length,faults,minCoverage,minWidth,overlap,handConnected,detachedPixels,ratio,upperRatio,lowerRatio,bend};
 }
+// Original shared head artwork remains a separate reusable layer. Each
+// source carries its authored rig and a small integer collar registration.
+function headRig(p,k=0){
+ const id=headId(p),h=assets.heads[id],key=h.keys[k%4]||h.keys[0],
+  strength=p.nod/2,offset=h.offset.slice(),motion=[Math.round(key.x*strength),Math.round(key.y*strength)],
+  pivot=[HEAD_PIVOT[0]+Math.round(p.shift[0]),HEAD_PIVOT[1]+Math.round(p.shift[1])];
+ return {id,offset,pivot,sourcePivot:h.pivot.slice(),motion,tilt:key.enabled===false?0:key.tilt*strength,nativeKey:k%4,sourceArea:h.area};
+}
+function drawHead(p,k=0,out=cn()){
+ const rig=headRig(p,k),g=ctx(out),h=assets.heads[rig.id];
+ g.save();g.translate(rig.pivot[0]+rig.motion[0],rig.pivot[1]+rig.motion[1]);g.rotate(rad(rig.tilt));
+ g.translate(-HEAD_PIVOT[0],-HEAD_PIVOT[1]);g.drawImage(h.art,rig.offset[0],rig.offset[1]);g.restore();
+ return {canvas:out,rig};
+}
+// Inspect actual rendered head alpha, connectivity, a real collar overlap,
+// and the central closed neck socket. Upper-body/arm graphics cannot
+// intrude into the protected upper-head region.
+function headIntegrity(layer,p,rig){
+ const {head,torso,left,right}=layer,sx=Math.round(p.shift[0]),sy=Math.round(p.shift[1]),
+  x0=165+sx,y0=35+sy,dx=265,dy=240,
+  hd=ctx(head).getImageData(x0,y0,dx,dy).data,td=ctx(torso).getImageData(x0,y0,dx,dy).data,
+  ld=left?ctx(left).getImageData(x0,y0,dx,dy).data:null,rd=right?ctx(right).getImageData(x0,y0,dx,dy).data:null,
+  pixel=(x,y)=>(y-y0)*dx+x-x0,opaque=(b,i)=>b&&b[i*4+3]>=110;
+ let area=0,overlap=0,upperCollision=0,minX=W,maxX=0,minY=H,maxY=0,gap=0,samples=0;
+ for(let y=0;y<dy;y++)for(let x=0;x<dx;x++){
+  const i=y*dx+x,px=x+x0,py=y+y0;
+  if(opaque(hd,i)){
+   area++;minX=Math.min(minX,px);maxX=Math.max(maxX,px);minY=Math.min(minY,py);maxY=Math.max(maxY,py);
+   if(py>=194+sy&&py<=247+sy&&opaque(td,i))overlap++;
+   if(py<199+sy&&(opaque(ld,i)||opaque(rd,i)))upperCollision++;
+  }
+ }
+ // The central collar under the chin must be fully covered; do not
+ // confuse the intended dark opening or external space with a hole.
+ for(let y=215+sy;y<=232+sy;y+=2)for(let x=266+sx;x<=326+sx;x+=2){
+  samples++;const i=pixel(x,y);if(!opaque(hd,i)&&!opaque(td,i))gap++;
+ }
+ const seen=new Uint8Array(dx*dy),queue=new Int32Array(dx*dy);
+ let seed=pixel(295+sx,145+sy),end=0;
+ if(!opaque(hd,seed)){for(let i=0;i<dx*dy;i++)if(opaque(hd,i)){seed=i;break}}
+ if(opaque(hd,seed)){seen[seed]=1;queue[end++]=seed;}
+ for(let n=0;n<end;n++){
+  let i=queue[n],x=i%dx,y=(i-x)/dx;
+  for(let yy=Math.max(0,y-1);yy<=Math.min(dy-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(dx-1,x+1);xx++){
+   let j=yy*dx+xx;if(!seen[j]&&opaque(hd,j)){seen[j]=1;queue[end++]=j}
+  }
+ }
+ const areaRatio=area/Math.max(1,rig.sourceArea),connected=area?end/area:0,neckCoverage=1-gap/samples,faults=[];
+ if(areaRatio<.96||areaRatio>1.04||minX<=x0||maxX>=x0+dx-1||minY<=y0||maxY>=y0+dy-1)faults.push('Head art clipped or incomplete');
+ if(connected<.985)faults.push('Detached head artwork');
+ if(overlap<85||maxY<225+sy)faults.push('Head detached from collar');
+ if(neckCoverage<.98)faults.push('Visible neck socket gap');
+ if(upperCollision>40)faults.push('Arm intrudes into upper head');
+ return {pass:!faults.length,faults,areaRatio,connected,neckCoverage,neckOverlap:overlap,upperCollision};
+}
 function renderLayers(p,kl=0,kr=0,kh=0,amp=12){
  let layer={}; for(let k of ['legs','torso','left','right','head'])layer[k]=cn();
  let g=ctx(layer.legs),s=p.stance||0;
@@ -286,16 +367,32 @@ function renderLayers(p,kl=0,kr=0,kh=0,amp=12){
  g.drawImage(assets.torso,0,0);g.restore();
  let rigs={left:solve(p,'left',kl,amp),right:solve(p,'right',kr,amp)};
  for(let side of ['left','right'])sleeve(ctx(layer[side]),assets.arms[p[side].src][side],rigs[side],layer.torso);
- g=ctx(layer.head);g.translate(Math.round(p.shift[0]),Math.round(p.shift[1]+[0,p.nod,1,-1][kh%4]));g.drawImage(assets.head,0,0);
- return {layer,rigs};
+ const head=drawHead(p,kh,layer.head);
+ return {layer,rigs,headRig:head.rig};
+}
+// For custom pose authoring, inspect every head against the union of
+// both arms' four independent keys. No assumption that the arms and nod
+// will always advance together in the eventual runtime.
+function headCompatibility(p,frames=null,amp=12){
+ if(!frames)frames=[0,1,2,3].map(k=>renderLayers(p,k,k,k,amp));
+ const union={left:cn(),right:cn()};
+ for(let f of frames)for(let s of ['left','right'])ctx(union[s]).drawImage(f.layer[s],0,0);
+ const results={};
+ for(let id of Object.keys(assets.heads)){
+  const q={...p,head:id},keys=[0,1,2,3].map(k=>{
+   const h=drawHead(q,k);return headIntegrity({...frames[0].layer,...union,head:h.canvas},q,h.rig);
+  });
+  results[id]={pass:keys.every(x=>x.pass),keys};
+ }
+ return results;
 }
 function composite(p,kl=0,kr=0,kh=0,{deck=true,amp=12,vinyl=false,phase=0,scratchActive=true}={}){
- let c=cn(),g=ctx(c),{layer,rigs}=renderLayers(p,kl,kr,kh,amp);
+ let c=cn(),g=ctx(c),{layer,rigs,headRig}=renderLayers(p,kl,kr,kh,amp);
  g.drawImage(layer.legs,0,0);if(deck)g.drawImage(assets.deck,0,0);
  g.drawImage(layer.torso,0,0);
  if(deck&&vinyl)drawVinyl(g,rigs,phase,scratchActive);
  g.drawImage(layer.left,0,0);g.drawImage(layer.right,0,0);g.drawImage(layer.head,0,0);
- return {canvas:c,layer,rigs};
+ return {canvas:c,layer,rigs,headRig};
 }
 function drawVinyl(g,rigs,phase,scratchActive=true){
  for(let [side,d] of Object.entries(DECKS)){
@@ -306,6 +403,7 @@ function drawVinyl(g,rigs,phase,scratchActive=true){
 }
 function valid(p){
  if(!p||typeof p.id!=='string'||!/^P[0-9]{2,3}$/.test(p.id)||typeof p.name!=='string'||p.name.length>60||typeof p.desc!=='string'||!Array.isArray(p.shift)||p.shift.length!==2||!Number.isFinite(p.stance)||!Number.isFinite(p.nod))return false;
+ if(p.head!==undefined&&!Object.hasOwn(assets.heads||{},p.head))return false;
  if(!p.shift.every(Number.isFinite)||Math.abs(p.shift[0])>28||Math.abs(p.shift[1])>20||Math.abs(p.stance)>16||p.nod<0||p.nod>6)return false;
  return ['left','right'].every(s=>{let a=p[s];return a&&CAL[a.src]?.[s]&&TARGETS[a.target]&&[a.contact,a.elbow].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite))&&a.contact[0]>=100&&a.contact[0]<=490&&a.contact[1]>=320&&a.contact[1]<=448&&a.elbow[0]>=105&&a.elbow[0]<=495&&a.elbow[1]>=245&&a.elbow[1]<=335&&Number.isFinite(a.angle)&&Math.abs(a.angle)<=25&&(!a.action||ACTIONS[a.target].includes(a.action))&&(a.amount===undefined||Number.isFinite(a.amount)&&a.amount>=0&&a.amount<=150);});
 }

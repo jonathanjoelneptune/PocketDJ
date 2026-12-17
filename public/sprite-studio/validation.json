@@ -3,117 +3,162 @@
   "poses": [
     {
       "id": "P01",
-      "rest": 3187992952,
+      "rest": 494467209,
       "headChanges": true,
       "leftChanges": true,
       "rightChanges": true,
       "actions": [
         "scratch",
         "fader"
-      ]
+      ],
+      "head": "a44"
     },
     {
       "id": "P02",
-      "rest": 3261469017,
+      "rest": 4117468515,
       "headChanges": true,
       "leftChanges": true,
       "rightChanges": true,
       "actions": [
         "tap",
         "scratch"
-      ]
+      ],
+      "head": "a47"
     },
     {
       "id": "P03",
-      "rest": 3292856903,
+      "rest": 4156819498,
       "headChanges": true,
       "leftChanges": true,
       "rightChanges": true,
       "actions": [
         "scratch",
         "knob"
-      ]
+      ],
+      "head": "a48"
     },
     {
       "id": "P04",
-      "rest": 227970910,
+      "rest": 3457867284,
       "headChanges": true,
       "leftChanges": false,
       "rightChanges": true,
       "actions": [
         "hold",
         "scratch"
-      ]
+      ],
+      "head": "a10"
     },
     {
       "id": "P05",
-      "rest": 2682994769,
+      "rest": 2484948833,
       "headChanges": true,
       "leftChanges": true,
       "rightChanges": true,
       "actions": [
         "scratch",
         "scratch"
-      ]
+      ],
+      "head": "a36"
     },
     {
       "id": "P06",
-      "rest": 1871226876,
+      "rest": 2833800434,
       "headChanges": true,
       "leftChanges": true,
       "rightChanges": true,
       "actions": [
         "scratch",
         "scratch"
-      ]
+      ],
+      "head": "i12"
     },
     {
       "id": "P07",
-      "rest": 1579834624,
+      "rest": 2275946563,
       "headChanges": true,
       "leftChanges": true,
       "rightChanges": true,
       "actions": [
         "knob",
         "scratch"
-      ]
+      ],
+      "head": "a14"
     },
     {
       "id": "P08",
-      "rest": 3579260784,
+      "rest": 2552841321,
       "headChanges": true,
       "leftChanges": true,
       "rightChanges": true,
       "actions": [
         "scratch",
         "tap"
-      ]
+      ],
+      "head": "a4"
     },
     {
       "id": "P09",
-      "rest": 3827906277,
+      "rest": 3659950089,
       "headChanges": true,
       "leftChanges": true,
       "rightChanges": true,
       "actions": [
         "scratch",
         "scratch"
-      ]
+      ],
+      "head": "a47"
     },
     {
       "id": "P10",
-      "rest": 3291733694,
+      "rest": 4260682081,
       "headChanges": true,
       "leftChanges": true,
       "rightChanges": true,
       "actions": [
         "fader",
         "scratch"
-      ]
+      ],
+      "head": "a48"
     }
   ],
   "distinct": 10,
   "maxReach": 177.98260714629802,
+  "headIntegrity": {
+    "variants": 12,
+    "pairs": 120,
+    "checks": 960,
+    "minOverlap": 657,
+    "minCoverage": 1,
+    "minAreaRatio": 0.9997206508834415,
+    "maxAreaRatio": 1.0002229488703924,
+    "maxUpperCollision": 0,
+    "damage": [
+      {
+        "mode": "clipped cap",
+        "pass": false,
+        "faults": [
+          "Head art clipped or incomplete"
+        ]
+      },
+      {
+        "mode": "detached head",
+        "pass": false,
+        "faults": [
+          "Head art clipped or incomplete",
+          "Head detached from collar"
+        ]
+      },
+      {
+        "mode": "neck gap",
+        "pass": false,
+        "faults": [
+          "Head art clipped or incomplete",
+          "Visible neck socket gap"
+        ]
+      }
+    ]
+  },
   "integrity": {
     "checks": 480,
     "minCoverage": 1,
@@ -192,5 +237,13 @@
     "tap": 2,
     "knob": 2,
     "hold": 1
+  },
+  "playback": {
+    "mobileTouch": true,
+    "requestAnimationFrameDisabled": true,
+    "distinctKeys": 4,
+    "distinctRenderedFrames": 4,
+    "headSwapWhilePlaying": true,
+    "pauseStable": true
   }
 }
