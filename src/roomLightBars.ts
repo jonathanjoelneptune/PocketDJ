@@ -175,3 +175,5 @@ export function initializeRoomLightBars(): void {
   });
   apply();
 }
+
+export const getRoomLightBars = () => settings;

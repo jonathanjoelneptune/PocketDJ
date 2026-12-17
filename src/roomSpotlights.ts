@@ -213,3 +213,5 @@ export function initializeRoomSpotlights(): void {
   });
   applySettings();
 }
+
+export const getRoomSpotlights = () => settings;

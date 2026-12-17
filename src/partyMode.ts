@@ -509,9 +509,13 @@ export function updatePartyMode(frame: PartyFrame): void {
     syncStatus();
     return;
   }
+  if (document.documentElement.classList.contains("pdj3d")) { syncStatus(); return; }
   if (frame.now - lastPaint >= DRAW_INTERVAL_MS || (painted && opacity === 0)) {
     lastPaint = frame.now;
     render(frame);
   }
   syncStatus();
 }
+
+export { setMode as setPartyMode };
+export const getParty3D = () => ({ mode: settings.mode, effect: currentEffect, level: opacity * settings.intensity });

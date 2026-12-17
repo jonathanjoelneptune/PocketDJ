@@ -40,7 +40,7 @@ export function block(p:T.Object3D,m:T.Material,w:number,h:number,d:number,x:num
   const geo=r?new RoundedBoxGeometry(w,h,d,2,r):new T.BoxGeometry(w,h,d);
   return attach(p,new T.Mesh(geo,m),x,y,z);
 }
-export function plane(p:T.Object3D,m:T.Material,w:number,h:number,x:number,y:number,z:number) {
+export function plane<M extends T.Material>(p:T.Object3D,m:M,w:number,h:number,x:number,y:number,z:number) {
   return attach(p,new T.Mesh(new T.PlaneGeometry(w,h),m),x,y,z);
 }
 export function cylinder(p:T.Object3D,m:T.Material,r:number,h:number,x:number,y:number,z:number,front=false,top=r,n=40) {

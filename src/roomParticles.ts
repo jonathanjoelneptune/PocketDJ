@@ -118,3 +118,5 @@ export function initializeRoomParticles(): void {
   });
   update();
 }
+
+export const getRoomParticles = () => settings;

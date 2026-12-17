@@ -91,3 +91,5 @@ export function initializePerformanceLighting(): void {
   });
   apply();
 }
+
+export const getRoomPerformanceLighting = () => settings;
