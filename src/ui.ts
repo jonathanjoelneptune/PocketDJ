@@ -2154,7 +2154,7 @@ function updateFloorControls(track: NormalizedTrack): void {
   const panelNextButton = qs<HTMLButtonElement>("#panelNextButton");
   const modePill = qs<HTMLElement>("#modePill");
 
-  const canControl = track.source === "spotify" && track.isAuthenticated;
+  const canControl = (track.source === "spotify" && track.isAuthenticated) || track.source === "demo";
   const isPlaying = Boolean(track.isPlaying);
   const isPaused = canControl && !isPlaying && track.source !== "none";
 
@@ -2516,7 +2516,7 @@ function configureStaticArtistRow(options: {
   }
 }
 
-function buildMarqueePayload(track: NormalizedTrack): MarqueePayload {
+export function buildMarqueePayload(track: NormalizedTrack): MarqueePayload {
   let title: string;
   let artist: string;
   let albumLine: string;

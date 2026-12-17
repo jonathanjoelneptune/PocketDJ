@@ -1,3 +1,9 @@
+import { wants3D, type RoomRenderer } from "./room3d/state";
+import type { VisualSet } from "./room3d/preview";
+import { getRoomLightBars } from "./roomLightBars";
+import { getRoomSpotlights } from "./roomSpotlights";
+import { getRoomParticles } from "./roomParticles";
+import { getRoomPerformanceLighting } from "./roomPerformanceLighting";
 import "./styles.css";
 import { installSpotifyDesktopBridge, isSpotifyDesktopEmbed, type DesktopAlbumColors } from "./spotify/desktopBridge";
 import { initializeSpotifyEmbed, updateSpotifyEmbedArtwork } from "./spotify/embedMode";
@@ -5,7 +11,7 @@ import { initializeRoomSpotlights, deriveSpotlightAlbumColors, updateSpotlightAl
 import { initializeRoomParticles } from "./roomParticles";
 import { initializeRoomLightBars } from "./roomLightBars";
 import { initializePerformanceLighting } from "./roomPerformanceLighting";
-import { initializePartyMode, updatePartyMode } from "./partyMode";
+import { initializePartyMode, updatePartyMode, getParty3D } from "./partyMode";
 import { WALL_ALBUM_MASTER_LIST, type WallAlbumMasterItem } from "./data/wallAlbumMasterList";
 import { DjController } from "./dj/djController";
 import { HeldRecordOverlay } from "./dj/heldRecordOverlay";
@@ -24,7 +30,7 @@ import {
   type LyricsPayload,
 } from "./lyrics/lyricsClient";
 import { qs } from "./utils/dom";
-import { renderShell, setControlPanelOpen, updateLyricsCeiling, updateLyricsToggleUi, updatePlaybackUi } from "./ui";
+import { buildMarqueePayload, renderShell, setControlPanelOpen, updateLyricsCeiling, updateLyricsToggleUi, updatePlaybackUi } from "./ui";
 
 const STANDARD_SPOTIFY_CLIENT_ID = "37da51db24384ad3a07c222f71b1525e";
 const SPOTIFY_WEB_PLAYBACK_SDK_URL = "https://sdk.scdn.co/spotify-player.js";
@@ -76,6 +82,55 @@ const state: AppState = {
 };
 
 let useDemo = false;
+let room3d: RoomRenderer | undefined;
+let visualSet: VisualSet | undefined;
+let demoReady = false;
+let lastVisualTrack = "";
+
+function backToPixels(error: unknown): void {
+  console.warn("PocketDJ 3D unavailable, keeping the pixel room.", error);
+  room3d?.dispose();
+  room3d = undefined;
+  if (visualSet) {
+    useDemo = false;
+    state.playback = emptyTrack();
+    nextUpQueueTracks = [];
+    nextUpQueuePlaybackKey = "";
+    lyricsState = emptyLyrics();
+    visualSet = undefined;
+  }
+  scheduleSessionAlbumRender();
+}
+
+function startVisualSetIfReady(): void {
+  if (!demoReady || !visualSet || !room3d || isSpotifyDesktopEmbed || loadTokens()) return;
+  useDemo = true;
+  document.addEventListener("click", event => {
+    if (!useDemo || !visualSet) return;
+    const target = (event.target as Element)?.closest<HTMLElement>("button, #floorSeekBar");
+    if (!target) return;
+    if (target.id === "floorSeekBar") {
+      const area = target.getBoundingClientRect();
+      visualSet.seek((event.clientX - area.left) / area.width);
+    } else {
+      const match = /^(?:menu2(?:Bubble|FoldDock)?|floor|panel)(Prev|Next|Play)(?:Button)?$/.exec(target.id);
+      if (!match) return;
+      if (match[1] === "Play") visualSet.toggle();
+      else visualSet.change(match[1] === "Next" ? 1 : -1);
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+}
+
+async function startRoom3D(): Promise<void> {
+  try {
+    const [{ mountRoom }, { VisualSet }] = await Promise.all([import("./room3d/room"), import("./room3d/preview")]);
+    room3d = await mountRoom(qs<HTMLElement>(".room"), backToPixels);
+    visualSet = new VisualSet();
+    startVisualSetIfReady();
+  } catch (error) { backToPixels(error); }
+}
 let pollTimer: number | null = null;
 const PLAYBACK_COMMAND_SETTLE_MS = 4_500;
 let playbackCommandIntent: { isPlaying: boolean; until: number; trackId: string; progressMs: number; updatedAt: number } | null = null;
@@ -3237,6 +3292,7 @@ function clearSessionAlbumWarpCanvas(): void {
 }
 
 function renderSessionAlbumWarpCanvas(): void {
+  if (room3d) return;
   if (sessionAlbumWarpRenderInProgress) return;
   sessionAlbumWarpRenderInProgress = true;
 
@@ -3994,6 +4050,8 @@ async function boot(): Promise<void> {
   applyRoomUtilitySettings();
   applyDjCrateNextUpSettings();
 
+  if (wants3D) void startRoom3D();
+
   // Painting the room must never wait on Spotify network/API calls. This is
   // particularly important when Android warms the WebView offscreen: by the
   // first swipe the renderer and sprite poses should already be running.
@@ -4027,6 +4085,8 @@ async function boot(): Promise<void> {
     void loadPlaylists();
     scheduleNextPoll(6000);
   } else {
+    demoReady = true;
+    startVisualSetIfReady();
     updatePlaybackUi(state.playback, state.debugOpen);
   }
 
@@ -10823,7 +10883,14 @@ function queuedEarlyCinematicTrack(
 
 function tick(): void {
   if (useDemo) {
-    state.playback = getDemoTrack();
+    state.playback = visualSet?.current() ?? getDemoTrack();
+    if (visualSet && state.playback.trackId !== lastVisualTrack) {
+      lastVisualTrack = state.playback.trackId || "";
+      nextUpQueuePlaybackKey = playbackAlbumTrackKey(state.playback);
+      nextUpQueueTracks = visualSet.queue();
+      lyricsState = visualSet.lyrics();
+      updateLyricsToggleUi(lyricsState.status, lyricsEnabled);
+    }
   }
 
   const frameNow = Date.now();
@@ -10832,7 +10899,7 @@ function tick(): void {
   // old song reaches its nominal end while Spotify reports its last packet.
   const revealTarget = dj.getEarlyCinematicArtworkTrack(state.playback)
     || upcoming || state.playback;
-  const albumRevealReady = primeSongChangeAlbumReveal(revealTarget, frameNow);
+  const albumRevealReady = !room3d && primeSongChangeAlbumReveal(revealTarget, frameNow);
   const upcomingArtworkDecoded = Boolean(
     upcoming?.albumArtUrl && albumRevealLoadedUrl === upcoming.albumArtUrl
   );
@@ -10857,25 +10924,29 @@ function tick(): void {
   // the DJ's visual pose; never alter normalized playback or cinematic timing.
   dj.setSpeakingActive(!useDemo && isSpotifyDjSpeakingForPose());
 
-  if (roomUtility.songChangeMode) {
-    dj.setPose("a41.png");
-    state.djMode = "playing";
+  if (room3d) {
+    state.djMode = useDemo ? "demo" : state.playback.isPlaying ? "playing" : "paused";
   } else {
-    state.djMode = dj.update(
-      state.playback, frameNow, albumRevealReady,
-      upcoming, upcomingArtworkDecoded,
-    );
-  }
-  // The DJ has now evaluated whether the album-change cinematic is queued,
-  // playing or complete. Gate vinyl placement on that actual animation state.
-  // This prevents artwork showing on the new platter while A41 holds the
-  // record and while the A11/A12 placing frames are still being performed.
-  dj.setVinylPlayback(state.playback);
+    if (roomUtility.songChangeMode) {
+      dj.setPose("a41.png");
+      state.djMode = "playing";
+    } else {
+      state.djMode = dj.update(
+        state.playback, frameNow, albumRevealReady,
+        upcoming, upcomingArtworkDecoded,
+      );
+    }
+    // The DJ has now evaluated whether the album-change cinematic is queued,
+    // playing or complete. Gate vinyl placement on that actual animation state.
+    // This prevents artwork showing on the new platter while A41 holds the
+    // record and while the A11/A12 placing frames are still being performed.
+    dj.setVinylPlayback(state.playback);
 
-  updateSongChangeAlbumOverlay(
-    dj.getEarlyCinematicArtworkTrack(state.playback) || state.playback
-  );
-  updateNextUpAlbumVisual();
+    updateSongChangeAlbumOverlay(
+      dj.getEarlyCinematicArtworkTrack(state.playback) || state.playback
+    );
+    updateNextUpAlbumVisual();
+  }
   updateNextUpQueueForPlaybackChange(state.playback);
   void refreshNextUpQueue(false);
   updateReactiveRoomPalette(state.playback);
@@ -10903,7 +10974,29 @@ function tick(): void {
 
   const lyricProgressMs = getEstimatedPlaybackProgress(state.playback);
   const activeLyricIndex = getActiveLyricIndex(lyricsState.syncedLyrics, lyricProgressMs);
-  updateLyricsCeiling(lyricsState, lyricProgressMs, activeLyricIndex, lyricsEnabled, state.playback.isPlaying || state.playback.source === "demo");
+  if (room3d) {
+    try {
+      room3d.render({
+        time: performance.now()/1000, track: state.playback, timing: beatTiming,
+        queue: nextUpQueueTracks, upcomingId: upcoming?.trackId ?? null, holdSleeve: roomUtility.songChangeMode,
+        albumSlots: sessionWallAlbumAssignmentsBySlot, image: loadSessionAlbumImage,
+        activeLine: lyricsState.syncedLyrics[activeLyricIndex]?.text || "",
+        lyricsStatus: lyricsState.status, lyricEnabled: lyricsEnabled,
+        marquee: buildMarqueePayload(state.playback), colors: reactiveLightColorsCurrent,
+        nod: headNodsEnabled, speaking: !useDemo && isSpotifyDjSpeakingForPose(),
+        winter: document.documentElement.classList.contains("winter-scene-active"),
+        twinkle: ambientTwinkleSettings.enabled, showWall: sessionAlbumSettings.placeAlbumsInFrames,
+        warm: sessionAlbumSettings.albumWarmBlend, showCurrent: roomUtility.placedAlbumEnabled,
+        showCrate: djCrateNextUp.crateEnabled, showQueue: djCrateNextUp.nextEnabled,
+        clock: roomUtility.vinylClockEnabled, speakerPulse: roomUtility.speakerPulse,
+        speakerScale: roomUtility.speakerScale / 1.47, lightBars: getRoomLightBars(),
+        spot: getRoomSpotlights(), particles: getRoomParticles(), performance: getRoomPerformanceLighting(),
+        strings: stringLightSettings, party: getParty3D(),
+      });
+    } catch (error) { backToPixels(error); }
+  } else {
+    updateLyricsCeiling(lyricsState, lyricProgressMs, activeLyricIndex, lyricsEnabled, state.playback.isPlaying || state.playback.source === "demo");
+  }
 
   requestAnimationFrame(tick);
 }
