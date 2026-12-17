@@ -1,5 +1,13 @@
 # Pocket DJ
 
+## 3D preview branch
+
+[Open the illustrated tour and download the offline player](docs/room3d/README.md). This branch opens the 3D room by default. Choose **Pixel** to compare it with the original. The production branch remains unchanged.
+
+![The 3D listening room](docs/room3d/PocketDJ-3D.jpg)
+
+## Original pixel application
+
 Pocket DJ is a polished, GitHub Pages hosted Spotify-reactive pixel DJ room.
 
 This version is intentionally **static-first**:
