@@ -1,0 +1,77 @@
+{
+  "count": 640,
+  "poses": [
+    {
+      "id": "P01",
+      "rest": 2753584313,
+      "headChanges": true,
+      "leftChanges": true,
+      "rightChanges": false
+    },
+    {
+      "id": "P02",
+      "rest": 695556096,
+      "headChanges": true,
+      "leftChanges": false,
+      "rightChanges": true
+    },
+    {
+      "id": "P03",
+      "rest": 1545136614,
+      "headChanges": true,
+      "leftChanges": true,
+      "rightChanges": false
+    },
+    {
+      "id": "P04",
+      "rest": 152890338,
+      "headChanges": true,
+      "leftChanges": false,
+      "rightChanges": true
+    },
+    {
+      "id": "P05",
+      "rest": 756093439,
+      "headChanges": true,
+      "leftChanges": true,
+      "rightChanges": true
+    },
+    {
+      "id": "P06",
+      "rest": 3350888806,
+      "headChanges": true,
+      "leftChanges": true,
+      "rightChanges": true
+    },
+    {
+      "id": "P07",
+      "rest": 812033066,
+      "headChanges": true,
+      "leftChanges": false,
+      "rightChanges": true
+    },
+    {
+      "id": "P08",
+      "rest": 1319933459,
+      "headChanges": true,
+      "leftChanges": true,
+      "rightChanges": false
+    },
+    {
+      "id": "P09",
+      "rest": 1813385111,
+      "headChanges": true,
+      "leftChanges": true,
+      "rightChanges": true
+    },
+    {
+      "id": "P10",
+      "rest": 4190869638,
+      "headChanges": true,
+      "leftChanges": false,
+      "rightChanges": true
+    }
+  ],
+  "distinct": 10,
+  "maxReach": 192.67151384046994
+}
