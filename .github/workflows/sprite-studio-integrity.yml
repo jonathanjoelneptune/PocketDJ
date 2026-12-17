@@ -1,0 +1,53 @@
+name: Sprite Studio integrity
+
+on:
+  push:
+    branches:
+      - pocketdj-sprite-studio
+    paths:
+      - 'tools/sprite-studio/**'
+      - 'public/PocketDJ_Sprite_Studio.html'
+      - 'public/sprite-studio/**'
+      - '.github/workflows/sprite-studio-integrity.yml'
+  pull_request:
+    paths:
+      - 'tools/sprite-studio/**'
+      - 'public/PocketDJ_Sprite_Studio.html'
+      - 'public/sprite-studio/**'
+      - '.github/workflows/sprite-studio-integrity.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sprite-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify the offline studio matches its source
+        run: |
+          node tools/sprite-studio/build.cjs
+          git diff --exit-code -- public/PocketDJ_Sprite_Studio.html
+      - name: Install isolated browser test dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pocketdj-studio-test" --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/pocketdj-studio-test/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Check rendered arm silhouettes, gestures and export gate
+        run: |
+          NODE_PATH="$RUNNER_TEMP/pocketdj-studio-test/node_modules" node tools/sprite-studio/validate.cjs "$RUNNER_TEMP/pose-validation"
+      - name: Keep validation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprite-studio-validation
+          path: |
+            ${{ runner.temp }}/pose-validation/validation.json
+            ${{ runner.temp }}/pose-validation/Studio.png
+            ${{ runner.temp }}/pose-validation/P06.png
+            ${{ runner.temp }}/pose-validation/P09.png

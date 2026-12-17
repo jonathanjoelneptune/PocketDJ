@@ -3,75 +3,194 @@
   "poses": [
     {
       "id": "P01",
-      "rest": 2753584313,
+      "rest": 3187992952,
       "headChanges": true,
       "leftChanges": true,
-      "rightChanges": false
+      "rightChanges": true,
+      "actions": [
+        "scratch",
+        "fader"
+      ]
     },
     {
       "id": "P02",
-      "rest": 695556096,
+      "rest": 3261469017,
       "headChanges": true,
-      "leftChanges": false,
-      "rightChanges": true
+      "leftChanges": true,
+      "rightChanges": true,
+      "actions": [
+        "tap",
+        "scratch"
+      ]
     },
     {
       "id": "P03",
-      "rest": 1545136614,
+      "rest": 3292856903,
       "headChanges": true,
       "leftChanges": true,
-      "rightChanges": false
+      "rightChanges": true,
+      "actions": [
+        "scratch",
+        "knob"
+      ]
     },
     {
       "id": "P04",
-      "rest": 152890338,
+      "rest": 227970910,
       "headChanges": true,
       "leftChanges": false,
-      "rightChanges": true
+      "rightChanges": true,
+      "actions": [
+        "hold",
+        "scratch"
+      ]
     },
     {
       "id": "P05",
-      "rest": 756093439,
+      "rest": 2682994769,
       "headChanges": true,
       "leftChanges": true,
-      "rightChanges": true
+      "rightChanges": true,
+      "actions": [
+        "scratch",
+        "scratch"
+      ]
     },
     {
       "id": "P06",
-      "rest": 3350888806,
+      "rest": 1871226876,
       "headChanges": true,
       "leftChanges": true,
-      "rightChanges": true
+      "rightChanges": true,
+      "actions": [
+        "scratch",
+        "scratch"
+      ]
     },
     {
       "id": "P07",
-      "rest": 812033066,
+      "rest": 1579834624,
       "headChanges": true,
-      "leftChanges": false,
-      "rightChanges": true
+      "leftChanges": true,
+      "rightChanges": true,
+      "actions": [
+        "knob",
+        "scratch"
+      ]
     },
     {
       "id": "P08",
-      "rest": 1319933459,
+      "rest": 3579260784,
       "headChanges": true,
       "leftChanges": true,
-      "rightChanges": false
+      "rightChanges": true,
+      "actions": [
+        "scratch",
+        "tap"
+      ]
     },
     {
       "id": "P09",
-      "rest": 1813385111,
+      "rest": 3827906277,
       "headChanges": true,
       "leftChanges": true,
-      "rightChanges": true
+      "rightChanges": true,
+      "actions": [
+        "scratch",
+        "scratch"
+      ]
     },
     {
       "id": "P10",
-      "rest": 4190869638,
+      "rest": 3291733694,
       "headChanges": true,
-      "leftChanges": false,
-      "rightChanges": true
+      "leftChanges": true,
+      "rightChanges": true,
+      "actions": [
+        "fader",
+        "scratch"
+      ]
     }
   ],
   "distinct": 10,
-  "maxReach": 192.67151384046994
+  "maxReach": 177.98260714629802,
+  "integrity": {
+    "checks": 480,
+    "minCoverage": 1,
+    "minWidth": 0.8999999999999999,
+    "maxDetached": 0,
+    "before": [
+      {
+        "pose": "P06",
+        "side": "left",
+        "pass": false,
+        "coverage": 0.5384615384615384,
+        "faults": [
+          "Insufficient sleeve coverage"
+        ]
+      },
+      {
+        "pose": "P06",
+        "side": "right",
+        "pass": false,
+        "coverage": 0.23076923076923078,
+        "faults": [
+          "Insufficient sleeve coverage"
+        ]
+      },
+      {
+        "pose": "P09",
+        "side": "left",
+        "pass": false,
+        "coverage": 0.46153846153846156,
+        "faults": [
+          "Insufficient sleeve coverage"
+        ]
+      },
+      {
+        "pose": "P09",
+        "side": "right",
+        "pass": false,
+        "coverage": 0.38461538461538464,
+        "faults": [
+          "Insufficient sleeve coverage"
+        ]
+      }
+    ],
+    "damage": [
+      {
+        "mode": "underside",
+        "pass": false,
+        "faults": [
+          "Insufficient sleeve coverage"
+        ]
+      },
+      {
+        "mode": "wrist",
+        "pass": false,
+        "faults": [
+          "Insufficient sleeve coverage",
+          "Hand or wrist disconnected",
+          "Detached arm artwork"
+        ]
+      },
+      {
+        "mode": "shoulder",
+        "pass": false,
+        "faults": [
+          "Insufficient sleeve coverage",
+          "Hand or wrist disconnected",
+          "Detached arm artwork"
+        ]
+      }
+    ],
+    "invalidExportBlocked": true
+  },
+  "gestureCounts": {
+    "scratch": 13,
+    "fader": 2,
+    "tap": 2,
+    "knob": 2,
+    "hold": 1
+  }
 }

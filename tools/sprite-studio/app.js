@@ -2,16 +2,21 @@ const $=id=>document.getElementById(id);
 let poses=clone(PRESETS),baselines=clone(PRESETS),index=0,side='left',playing=false,frame=0,amp=12,raf=0,started=0,drag=null,thumbs=[],dirty=new Set(),overrides={};
 const current=()=>poses[index];
 const status=(s,bad=false)=>{$('status').textContent=s;$('status').classList.toggle('bad',bad)};
-function setVal(id,v){$(id).value=v;if($(id+'Val'))$(id+'Val').textContent=v+(['angle','amp'].includes(id)?'°':id==='bpm'?' BPM':' px')}
+function setVal(id,v){$(id).value=v;if($(id+'Val'))$(id+'Val').textContent=v+(['angle','amp'].includes(id)?'°':id==='bpm'?' BPM':id==='amount'?'%':' px')}
 function sync(){
  const p=current(),a=p[side];$('poseTitle').textContent=p.id+' · '+p.name;$('desc').textContent=p.desc;$('edited').textContent=dirty.has(index)?'Edited':'Preset';
  $('poseName').value=p.name;$('left').setAttribute('aria-pressed',side==='left');$('right').setAttribute('aria-pressed',side==='right');$('source').value=a.src;$('target').value=a.target;
+ $('action').replaceChildren(...ACTIONS[a.target].map(key=>new Option(ACTION_NAMES[key],key)));$('action').value=actionFor(a);
+ $('amount').disabled=!['knob','tap','fader'].includes(actionFor(a));setVal('amount',a.amount??100);
  for(let [k,v] of Object.entries({cx:a.contact[0],cy:a.contact[1],ex:a.elbow[0],ey:a.elbow[1],angle:a.angle,shiftX:p.shift[0],shiftY:p.shift[1],stance:p.stance,nod:p.nod,amp,bpm:+$('bpm').value}))setVal(k,Math.round(v));
  }
 function guides(g,rigs){
  for(let d of Object.values(DECKS)){
   g.strokeStyle='#c9b2efcd';g.lineWidth=1.2;g.setLineDash([4,3]);g.beginPath();g.ellipse(d.x,d.y,d.rx,d.ry,0,0,Math.PI*2);g.stroke();g.setLineDash([]);
   g.beginPath();g.moveTo(d.x-5,d.y);g.lineTo(d.x+5,d.y);g.moveTo(d.x,d.y-5);g.lineTo(d.x,d.y+5);g.stroke();
+ }
+ for(let r of Object.values(rigs))if(MIXER_ZONES[r.target]){
+  g.strokeStyle='#c9b2efcf';g.lineWidth=1.1;g.setLineDash([2,2]);g.beginPath();g.ellipse(r.anchor[0],r.anchor[1],6,4,0,0,Math.PI*2);g.stroke();g.setLineDash([]);
  }
  for(let [s,r] of Object.entries(rigs)){
   const color=s==='left'?'#ffbf7e':'#83deca';g.strokeStyle=color;g.fillStyle=color;g.lineWidth=s===side?2:1.2;g.beginPath();[r.shoulder,r.elbow,r.wrist,r.point].forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke();
@@ -20,24 +25,27 @@ function guides(g,rigs){
   }
  }
 }
-function check(p,rigs){
+const keyNames={scratch:['Rest','Forward','Return','Reverse'],knob:['Rest','Turn +','Return','Turn −'],tap:['Rest','Lift','Tap','Recover'],fader:['Rest','Slide up','Return','Slide down'],hold:['Rest','Hold','Hold','Hold']};
+function check(p,rigs,layer){
  let rows=[];
  for(let [s,r] of Object.entries(rigs)){
-  const d=DECKS[r.target],q=r.point,dist=d?Math.hypot((q[0]-d.x)/d.rx,(q[1]-d.y)/d.ry):null;
-  const span=Math.hypot(r.elbow[0]-r.shoulder[0],r.elbow[1]-r.shoulder[1])+Math.hypot(r.wrist[0]-r.elbow[0],r.wrist[1]-r.elbow[1]);
-  const src=r.source,l=Math.hypot(src[1][0]-src[0][0],src[1][1]-src[0][1])+Math.hypot(src[2][0]-src[1][0],src[2][1]-src[1][1]),ratio=span/l;
-  rows.push('<div class="'+(dist===null||dist<=1.05?'ok':'warn')+'">'+s.toUpperCase()+' · '+(dist===null?r.target+' anchor':dist<=1.05?'On platter · '+Math.round(dist*100)+'% radius':'Outside platter')+'</div>');
-  rows.push('<div class="'+(ratio>.63&&ratio<1.6?'':'warn')+'">Sleeve length '+Math.round(ratio*100)+'% of source'+(ratio>.63&&ratio<1.6?'':' · inspect reach')+'</div>');
+  const d=DECKS[r.target],q=r.point,dist=d?Math.hypot((q[0]-d.x)/d.rx,(q[1]-d.y)/d.ry):null,
+   health=armIntegrity(layer[s],layer.torso,r,assets.arms[p[s].src][s]);
+  const inRange=contactIntegrity(r);
+  rows.push('<div class="'+(inRange?'ok':'bad')+'">'+s.toUpperCase()+' · '+ACTION_NAMES[r.action]+' · '+(inRange?(dist===null?'contact aligned':'on platter · '+Math.round(dist*100)+'% radius'):'outside target')+'</div>');
+  rows.push('<div class="'+(health.pass?'ok':'bad')+'">'+(health.pass?'✓ Sleeve intact · '+Math.round(health.minCoverage*100)+'% interior coverage':'✕ '+health.faults.join(' · '))+'</div>');
+  rows.push('<div class="'+(health.ratio>.63&&health.ratio<1.6?'muted':'warn')+'">Shoulder / cuff '+(health.overlap>=80&&health.handConnected?'connected':'inspect')+' · reach '+Math.round(health.ratio*100)+'%</div>');
  }
  $('checks').innerHTML=rows.join('');
 }
 function draw(){
- const p=current(),k=$('scratching').checked?frame:0,h=$('headbob').checked?frame:0;
- const {canvas,rigs}=composite(p,k,k,h,{deck:$('deck').checked,amp,vinyl:playing,phase:performance.now()/900});
+ const p=current(),h=$('headbob').checked?frame:0,
+  key=s=>actionFor(p[s])==='scratch'?($('scratching').checked?frame:0):($('mixing').checked?frame:0);
+ const {canvas,rigs,layer}=composite(p,key('left'),key('right'),h,{deck:$('deck').checked,amp,vinyl:playing,phase:performance.now()/900,scratchActive:$('scratching').checked});
  const g=ctx($('preview'));g.clearRect(0,0,W,H);g.drawImage(canvas,0,0);
- if($('guides').checked)guides(g,rigs);check(p,rigs);
- $('frameText').textContent=['Rest','Forward','Return','Reverse'][frame]+' · '+(frame+1)+'/4';
- document.querySelectorAll('#keys button').forEach((b,i)=>b.setAttribute('aria-pressed',i===frame));
+ if($('guides').checked)guides(g,rigs);check(p,rigs,layer);
+ const names=keyNames[actionFor(p[side])];$('frameText').textContent=names[frame]+' · '+(frame+1)+'/4';
+ document.querySelectorAll('#keys button').forEach((b,i)=>{b.textContent=names[i];b.setAttribute('aria-pressed',i===frame)});
  return rigs;
 }
 function thumb(i){
@@ -65,15 +73,16 @@ function init(){
  $('duplicate').onclick=()=>{if(poses.length>=128){status('Project limit: 128 poses.',true);return}let p=clone(current()),i=1;while(poses.some(p=>p.id==='P'+String(i).padStart(2,'0')))i++;p.id='P'+String(i).padStart(2,'0');p.name=(p.name+' copy').slice(0,60);poses.push(p);baselines.push(clone(p));buildLibrary();choose(poses.length-1);$('poseName').focus();$('poseName').select();status('Created '+p.id+'. Edit its name and silhouette.')};
  $('poseName').onchange=()=>{let name=$('poseName').value.trim().slice(0,60);if(!name){sync();return}update(p=>p.name=name,false);$('poses').children[index].querySelector('strong').textContent=name};
  for(let id of Object.keys(CAL))$('source').add(new Option(id.toUpperCase(),id));
- for(let [key,label] of Object.entries({left:'Left platter',right:'Right platter',mixer:'Crossfader',eq:'EQ controls',brace:'Table brace',free:'Free hand'}))$('target').add(new Option(label,key));
+ for(let [key,label] of Object.entries({left:'Left platter',right:'Right platter',mixer:'Mixer fader',eq:'EQ knob',pad:'Cue / button',brace:'Table brace',free:'Free hand'}))$('target').add(new Option(label,key));
  for(let [i,name] of ['Rest','Forward','Return','Reverse'].entries()){let b=document.createElement('button');b.textContent=name;b.onclick=()=>{pause();frame=i;draw()};$('keys').append(b)}
  for(let s of ['left','right'])$(s).onclick=()=>{side=s;sync();draw()};
  $('source').onchange=()=>update((p,a)=>a.src=$('source').value);
- $('target').onchange=()=>update((p,a)=>{a.target=$('target').value;a.contact=TARGETS[a.target].slice()});
+ $('target').onchange=()=>update((p,a)=>{a.target=$('target').value;a.contact=TARGETS[a.target].slice();a.action=ACTIONS[a.target][0]});
+ $('action').onchange=()=>update((p,a)=>a.action=$('action').value);$('amount').oninput=()=>update((p,a)=>a.amount=+$('amount').value);
  for(let [id,key,axis,lo,hi] of [['cx','contact',0,100,490],['cy','contact',1,320,448],['ex','elbow',0,105,495],['ey','elbow',1,245,335]])$(id).onchange=()=>update((p,a)=>a[key][axis]=clamp(Math.round(+$(id).value),lo,hi));
  for(let id of ['angle','stance','nod','shiftX','shiftY'])$(id).oninput=()=>update((p,a)=>{let v=+$(id).value;if(id==='angle')a.angle=v;else if(id==='shiftX'||id==='shiftY')p.shift[id==='shiftX'?0:1]=v;else p[id]=v});
  $('amp').oninput=()=>{amp=+$('amp').value;setVal('amp',amp);draw()};$('bpm').oninput=()=>setVal('bpm',+$('bpm').value);
- for(let id of ['guides','deck','scratching','headbob'])$(id).onchange=draw;
+ for(let id of ['guides','deck','scratching','mixing','headbob'])$(id).onchange=draw;
  $('play').onclick=play;$('reset').onclick=()=>{poses[index]=clone(baselines[index]);dirty.delete(index);buildLibrary();choose(index);status('Preset restored.')};
  $('preview').onpointerdown=e=>{
   if(!$('guides').checked)return;
@@ -87,11 +96,18 @@ function init(){
  const stop=()=>{if(drag){drag=null;thumb(index)}};$('preview').onpointerup=stop;$('preview').onpointercancel=stop;
  $('importArm').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;let uri=await fileData(file),im=await image(uri);if(im.width!==W||im.height!==H)throw Error('Use a 582 × 652 PNG.');let id=current()[side].src;assets.arms[id][side]=im;overrides[id+'/'+side]=uri;poses.forEach((p,i)=>{if(p[side].src===id)thumb(i)});draw();status('Source replaced for all poses using it.')}catch(err){status(err.message,true)}e.target.value=''};
  $('restoreArm').onclick=async()=>{let id=current()[side].src;assets.arms[id][side]=await image(DATA.arms[id][side]);delete overrides[id+'/'+side];poses.forEach((p,i)=>thumb(i));draw();status('Original source restored.')};
- $('png').onclick=async()=>download(await png(composite(current(),0,0,0,{deck:$('deck').checked}).canvas),current().id+'-base.png');
- $('project').onclick=()=>download(new Blob([JSON.stringify({schema:'pocketdj-sprite-studio.v2',poses,overrides,amp},null,2)],{type:'application/json'}),'PocketDJ-Sprite-Project.json');
- $('load').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let d=JSON.parse(await f.text());if(d.schema!=='pocketdj-sprite-studio.v2'||!Array.isArray(d.poses)||d.poses.length<1||d.poses.length>128||!d.poses.every(valid)||new Set(d.poses.map(p=>p.id)).size!==d.poses.length)throw Error('Invalid Sprite Studio project.');let next={};for(let [id,v] of Object.entries(d.overrides||{})){let [src,s]=id.split('/');if(!CAL[src]?.[s]||typeof v!=='string'||!v.startsWith('data:image/png;base64,'))throw Error('Invalid replacement source.');let im=await image(v);if(im.width!==W||im.height!==H)throw Error('Incorrect replacement dimensions.');next[id]=im}
+ $('png').onclick=async()=>{try{let p=current(),r=composite(p,0,0,0,{deck:$('deck').checked});for(let s of ['left','right']){
+  const h=armIntegrity(r.layer[s],r.layer.torso,r.rigs[s],assets.arms[p[s].src][s]);if(!h.pass)throw Error(p.id+' '+s+': '+h.faults.join('; ')+' — correct before export.')
+ }download(await png(r.canvas),p.id+'-base.png');status('Base PNG exported.')}catch(err){status(err.message,true)}};
+ $('project').onclick=()=>download(new Blob([JSON.stringify({schema:'pocketdj-sprite-studio.v3',poses,overrides,amp},null,2)],{type:'application/json'}),'PocketDJ-Sprite-Project.json');
+ $('load').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let d=JSON.parse(await f.text());if(!['pocketdj-sprite-studio.v2','pocketdj-sprite-studio.v3'].includes(d.schema)||!Array.isArray(d.poses)||d.poses.length<1||d.poses.length>128||!d.poses.every(valid)||new Set(d.poses.map(p=>p.id)).size!==d.poses.length)throw Error('Invalid Sprite Studio project.');let next={};for(let [id,v] of Object.entries(d.overrides||{})){let [src,s]=id.split('/');if(!CAL[src]?.[s]||typeof v!=='string'||!v.startsWith('data:image/png;base64,'))throw Error('Invalid replacement source.');let im=await image(v);if(im.width!==W||im.height!==H)throw Error('Incorrect replacement dimensions.');next[id]=im}
   for(let [id,sides] of Object.entries(DATA.arms))for(let s of ['left','right'])assets.arms[id][s]=next[id+'/'+s]||await image(sides[s]);
-  overrides=d.overrides||{};poses=clone(d.poses);baselines=poses.map(p=>clone(PRESETS.find(x=>x.id===p.id)||p));amp=clamp(Number(d.amp)||0,0,24);dirty=new Set(poses.map((_,i)=>i));buildLibrary();choose(0);status('Project loaded.')
+  overrides=d.overrides||{};poses=clone(d.poses);
+  if(d.schema==='pocketdj-sprite-studio.v2')for(let p of poses)for(let s of ['left','right']){
+   let a=p[s];if(a.target==='mixer'&&a.contact[1]<424)a.target='eq';
+   a.action=actionFor(a);a.amount=Number.isFinite(a.amount)?a.amount:100;
+  }
+  baselines=poses.map(p=>clone(PRESETS.find(x=>x.id===p.id)||p));amp=clamp(Number(d.amp)||0,0,24);dirty=new Set(poses.map((_,i)=>i));buildLibrary();choose(0);status('Project loaded.')
  }catch(err){status(err.message,true)}e.target.value=''};
  $('pack').onclick=()=>exportPack([current()],current().id+'-Pose-Kit.zip');
  $('all').onclick=()=>exportPack(poses,poses.length===10?'PocketDJ-Ten-Pose-Kit.zip':'PocketDJ-'+poses.length+'-Pose-Kit.zip');
@@ -110,20 +126,28 @@ async function zip(files){let parts=[],records=[],offset=0,size=0;for(let [name,
 function jsonBlob(d){return new Blob([JSON.stringify(d,null,2)],{type:'application/json'})}
 async function poseFiles(p,travel=12){
  let files={},base=composite(p,0,0,0,{amp:travel}),noDeck=composite(p,0,0,0,{deck:false,amp:travel});
+ let frames=[],integrity={left:[],right:[]};
+ for(let i=0;i<4;i++){
+  const rendered=renderLayers(p,i,i,i,travel);frames.push(rendered);
+  for(let side of ['left','right']){
+   const health=armIntegrity(rendered.layer[side],rendered.layer.torso,rendered.rigs[side],assets.arms[p[side].src][side]);integrity[side].push(health);
+   if(!health.pass)throw Error(p.id+' '+side+' key '+(i+1)+': '+health.faults.join('; ')+' — correct before export.');
+  }
+ }
  files[p.id+'/base.png']=await png(noDeck.canvas);files[p.id+'/preview.png']=await png(base.canvas);
  for(let part of ['legs','torso'])files[p.id+'/'+part+'.png']=await png(base.layer[part]);
  for(let part of ['left','right','head']){
   let strip=document.createElement('canvas');strip.width=W*4;strip.height=H;let g=ctx(strip);
-  for(let i=0;i<4;i++){let {layer}=renderLayers(p,part==='left'?i:0,part==='right'?i:0,part==='head'?i:0,travel);g.drawImage(layer[part],i*W,0)}
+  for(let i=0;i<4;i++)g.drawImage(frames[i].layer[part],i*W,0);
   files[p.id+'/'+part+'-strip.png']=await png(strip);
  }
- files[p.id+'/rig.json']=jsonBlob({schema:'pocketdj-pose-strip.v1',pose:p,canvas:{width:W,height:H},strip:{width:W*4,height:H,frames:4,frameOrder:['rest','forward','return','reverse']},renderOrder:['legs','canonical table','torso','left','right','head'],scratchDegrees:travel,headPivot:[295+p.shift[0],216+p.shift[1]],deckGeometry:DECKS,keys:Object.fromEntries(['left','right'].map(s=>[s,[0,1,2,3].map(i=>solve(p,s,i,travel))]))});
+ files[p.id+'/rig.json']=jsonBlob({schema:'pocketdj-pose-strip.v2',pose:p,canvas:{width:W,height:H},strip:{width:W*4,height:H,frames:4,frameOrder:['rest','action-a','return-or-press','action-b']},renderOrder:['legs','canonical table','torso','left','right','head'],scratchDegrees:travel,headPivot:[295+p.shift[0],216+p.shift[1]],deckGeometry:DECKS,mixerZones:MIXER_ZONES,gestureActions:Object.fromEntries(['left','right'].map(s=>[s,actionFor(p[s])])),integrity,keys:Object.fromEntries(['left','right'].map(s=>[s,[0,1,2,3].map(i=>solve(p,s,i,travel))]))});
  return files;
 }
 async function packBlob(list,travel=12,progress=()=>{}){
- let files={'README.txt':new Blob(['PocketDJ Sprite Studio v2\nNative RGBA 582 × 652. Each pose has a transparent base, preview with canonical turntable table, independent legs and torso, and left/right/head strips with four 582 × 652 cells each. Render in order: legs, table, torso, left, right, head. Choose left, right and head frame independently. Use rig.json for exact targets and record angles. The strip format needs a runtime adapter before using it with PocketDJ. All artwork is retargeted from existing approved pixel sources.\n']), 'poses.json':jsonBlob({schema:'pocketdj-sprite-studio.v2',poses:list,amp:travel,overrides})};let table=cn();ctx(table).drawImage(assets.deck,0,0);files['canonical-table.png']=await png(table);
+ let files={'README.txt':new Blob(['PocketDJ Sprite Studio v3\nNative RGBA 582 × 652. Each pose has a transparent base, preview with canonical turntable table, independent legs and torso, and left/right/head strips with four 582 × 652 cells each. Render in order: legs, table, torso, left, right, head. Choose left, right and head frame independently. Use rig.json for exact targets, independent gesture types, record angles, mixer control values and per-frame integrity results. All exported sleeves passed the rendered-pixel checks. The strip format needs a runtime adapter before using it with PocketDJ. All artwork is retargeted from existing approved pixel sources.\n']), 'poses.json':jsonBlob({schema:'pocketdj-sprite-studio.v3',poses:list,amp:travel,overrides})};let table=cn();ctx(table).drawImage(assets.deck,0,0);files['canonical-table.png']=await png(table);
  for(let [i,p] of list.entries()){progress(i+1,list.length);Object.assign(files,await poseFiles(p,travel))}
  return zip(files);
 }
 async function exportPack(list,name){pause();$('pack').disabled=$('all').disabled=true;try{let blob=await packBlob(clone(list),amp,(i,n)=>status('Rendering '+i+' / '+n+'…'));download(blob,name);status('Exported '+list.length+' pose kit'+(list.length===1?'':'s')+'.')}catch(e){status(e.message,true)}finally{$('pack').disabled=$('all').disabled=false}}
-window.SpriteStudio={presets:PRESETS,composite,renderLayers,solve,packBlob,poseFiles,valid,DECKS,assets,initAssets,ready:initAssets(DATA).then(init).catch(e=>{status(e.message,true);throw e})};
+window.SpriteStudio={presets:PRESETS,composite,renderLayers,solve,armIntegrity,contactIntegrity,actionFor,packBlob,poseFiles,valid,DECKS,MIXER_ZONES,assets,initAssets,ready:initAssets(DATA).then(init).catch(e=>{status(e.message,true);throw e})};
