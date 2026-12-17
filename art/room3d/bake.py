@@ -101,6 +101,37 @@ for b in pose:b.matrix_basis=M.Identity(4)
 pose['Expression']['Smile']=.32
 wrist(1,(.344,-.78,2.877),Q((0,0,1),-.18))
 bake('Mix',None,[1,25])
+
+# Resting phone and headphone-check gestures. Bake the same IK rig and keep
+# the handset as a separately lit prop in the browser.
+def turn(name,q):
+    b=pose[name];r=b.bone.matrix_local.to_quaternion()
+    b.rotation_quaternion=r.inverted()@q@r
+def move(name,p):
+    b=pose[name];r=b.bone.matrix_local.to_quaternion()
+    b.location=r.inverted()@V(p)
+
+for b in pose:b.matrix_basis=M.Identity(4)
+pose['Expression']['Smile']=.07
+pose['Expression']['Blink']=.36
+turn("Head",Q((1,0,0),.269)@Q((0,0,1),.064))
+turn("Neck",Q((1,0,0),.074))
+move("Elbow.R",(-.06,.54,-.74))
+move("Elbow.L",(.12,.29,-.62))
+face=M(((0,-1,0),(0,0,-1),(1,0,0))).to_quaternion()
+wrist(-1,(-.432,-1.194,3.012),Q((1,0,0),-.26)@Q((0,1,0),-.363)@Q((0,0,1),-.401)@face)
+wrist(1,(.647,-.918,2.964),Q((0,0,1),-.12)@Q((1,0,0),.08))
+bake('Phone',None,[1,25])
+
+for b in pose:b.matrix_basis=M.Identity(4)
+pose['Expression']['Blink']=.75
+pose['Expression']['Smile']=.36
+turn("Head",Q((0,1,0),.048))
+move("Elbow.L",(.12,-.55,-.181))
+ear=M(((0,0,1),(-1,0,0),(0,-1,0))).to_quaternion()
+wrist(1,(1.089,-.148,4.267),Q((1,0,0),-.174)@ear)
+bake('Monitor',None,[1,25])
+
 for b in pose:b.matrix_basis=M.Identity(4)
 pose['Expression']['Smile']=0.
 rig.data.pose_position='REST'

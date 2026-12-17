@@ -1,0 +1,124 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+.stage,
+.room {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  margin: 0;
+  background: #100b13;
+  color: #ffdea8;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+#opening {
+  position: absolute;
+  inset: 48% 10% auto;
+  text-align: center;
+  z-index: 40;
+}
+#player {
+  display: flex;
+  position: absolute;
+  z-index: 10;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  align-items: center;
+  padding: 4px 8px;
+  gap: 4px;
+  background: #130e16dd;
+  border: 1px solid #ffc88342;
+  color: #ffe5b9;
+  border-radius: 22px;
+}
+#player button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  color: inherit;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+#player button:hover,
+#player button:focus-visible {
+  background: #ffbf6a29;
+}
+#player svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+#player #play {
+  background: #ffc068;
+  color: #1f1314;
+}
+#play.running .start,
+#play:not(.running) .stop {
+  display: none;
+}
+#player #words {
+  font-weight: bold;
+  font-size: 12px;
+}
+#player [aria-pressed="true"],
+.pdj-views [aria-pressed="true"] {
+  color: #ffb051;
+  background: #ffc05e18;
+}
+#seek {
+  accent-color: #ffc068;
+  margin: 0 6px;
+  width: clamp(72px, 13vw, 230px);
+  cursor: pointer;
+  height: 5px;
+}
+#track {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 9px;
+  white-space: nowrap;
+  letter-spacing: 0.08em;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #ffe8cabf;
+  text-shadow: 0 1px 4px #120e16;
+}
+@media (max-width: 680px) {
+  #player {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: max-content;
+  }
+  #player #track {
+    display: none;
+  }
+  .pdj-views {
+    left: 50%;
+    bottom: auto;
+    top: max(8px, env(safe-area-inset-top));
+    transform: translateX(-50%);
+    width: max-content;
+  }
+  .pdj-views small {
+    bottom: auto;
+    top: calc(100% + 5px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (max-height: 500px) and (min-width: 681px) {
+  #player {
+    bottom: 7px;
+    right: 7px;
+    padding: 2px 6px;
+  }
+}

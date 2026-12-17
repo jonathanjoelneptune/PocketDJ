@@ -1,52 +1,148 @@
-html.pdj3d .stage .room{
-  position:absolute!important; inset:0!important; width:100%!important; height:100%!important;
-  transform:none!important; max-width:none!important;max-height:none!important;
-  overflow:hidden!important;background:#090710!important;isolation:isolate;
+html.pdj3d .stage .room {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  background: #090710 !important;
+  isolation: isolate;
 }
-html.pdj3d .room::before,html.pdj3d .room::after{display:none!important}
-html.pdj3d #roomSceneTransform> :not(.room-base-layer),
-html.pdj3d #roomSceneTransform>.room-base-layer> :not(#floorPlayer){
-  display:none!important;
+html.pdj3d .room::before,
+html.pdj3d .room::after {
+  display: none !important;
 }
-html.pdj3d #roomSceneTransform,html.pdj3d #roomSceneTransform>.room-base-layer{
-  pointer-events:none!important;background:none!important;
+html.pdj3d #roomSceneTransform > :not(.room-base-layer),
+html.pdj3d #roomSceneTransform > .room-base-layer > :not(#floorPlayer) {
+  display: none !important;
 }
-html.pdj3d #roomSceneTransform{z-index:4!important}
-html.pdj3d .room canvas[data-room]{
-  display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1;
-  cursor:grab;touch-action:none;pointer-events:auto!important;
+html.pdj3d #roomSceneTransform,
+html.pdj3d #roomSceneTransform > .room-base-layer {
+  pointer-events: none !important;
+  background: none !important;
 }
-html.pdj3d .room canvas[data-room]:active{cursor:grabbing}
-html.pdj3d .pdj-shade{
-  position:absolute;inset:0;pointer-events:none;z-index:2;
-  background:radial-gradient(ellipse at 50% 53%,transparent 31%,#06031219 65%,#06041377 108%);
+html.pdj3d #roomSceneTransform {
+  z-index: 4 !important;
 }
-.pdj-views{
-  --gold:#ffe5b9;display:flex;align-items:center;gap:2px;position:absolute;
-  bottom:max(14px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));
-  padding:4px;border:1px solid #ffc88342;color:var(--gold);z-index:9;border-radius:20px;
-  background:#130e16dd;box-shadow:0 6px 19px #03010a36;
-  font:500 12px/1.1 system-ui,sans-serif;pointer-events:auto;user-select:none;
+html.pdj3d .room canvas[data-room] {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto !important;
 }
-.pdj-views button,.pdj-views a{
-  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:32px;
-  margin:0;padding:0 10px;color:inherit;background:transparent;
-  font:inherit;letter-spacing:.025em;cursor:pointer;text-decoration:none;
-  text-transform:capitalize;box-shadow:none;border:0;border-radius:16px;
+html.pdj3d .room canvas[data-room]:active {
+  cursor: grabbing;
 }
-.pdj-views button:hover,.pdj-views a:hover,.pdj-views :focus-visible{background:#ffbf6a29;color:white}
-.pdj-views svg{width:16px;height:16px;flex-shrink:0;color:#ffbe69}
-.pdj-views [data-view] svg:last-child{width:12px}
-.pdj-views small{
-  display:none;position:absolute;font-size:10px;letter-spacing:.115em;text-transform:uppercase;
-  left:9px;bottom:calc(100% + 6px);color:#ffe8cabf;text-shadow:0 1px 4px #120e16;white-space:nowrap;
+html.pdj3d .pdj-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 53%, transparent 31%, #06031219 65%, #06041377 108%);
 }
-.pdj-views.with-demo small{display:block}
-html.pdj3d.pdj-clean .stage>:not(.room),html.pdj3d.pdj-clean #roomSceneTransform,html.pdj-clean .pdj-views{display:none!important}
-@media (max-width:740px),(max-height:490px) {
-  .pdj-views{bottom:max(7px,env(safe-area-inset-bottom));left:max(7px,env(safe-area-inset-left));padding:2px;gap:0}
-  .pdj-views button,.pdj-views a{padding:0 8px;gap:4px;font-size:11px}
-  .pdj-views small{font-size:9px}
+.pdj-views {
+  --gold: #ffe5b9;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  padding: 4px;
+  border: 1px solid #ffc88342;
+  color: var(--gold);
+  z-index: 9;
+  border-radius: 20px;
+  background: #130e16dd;
+  box-shadow: 0 6px 19px #03010a36;
+  font:
+    500 12px/1.1 system-ui,
+    sans-serif;
+  pointer-events: auto;
+  user-select: none;
 }
-@media(max-height:500px){.pdj-views [data-view] span,.pdj-views [data-view] svg:last-child{display:none}}
-
+.pdj-views button,
+.pdj-views a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  letter-spacing: 0.025em;
+  cursor: pointer;
+  text-decoration: none;
+  text-transform: capitalize;
+  box-shadow: none;
+  border: 0;
+  border-radius: 16px;
+}
+.pdj-views button:hover,
+.pdj-views a:hover,
+.pdj-views :focus-visible {
+  background: #ffbf6a29;
+  color: white;
+}
+.pdj-views svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: #ffbe69;
+}
+.pdj-views [data-view] svg:last-child {
+  width: 12px;
+}
+.pdj-views small {
+  display: none;
+  position: absolute;
+  font-size: 10px;
+  letter-spacing: 0.115em;
+  text-transform: uppercase;
+  left: 9px;
+  bottom: calc(100% + 6px);
+  color: #ffe8cabf;
+  text-shadow: 0 1px 4px #120e16;
+  white-space: nowrap;
+}
+.pdj-views.with-demo small {
+  display: block;
+}
+html.pdj3d.pdj-clean .stage > :not(.room),
+html.pdj3d.pdj-clean #roomSceneTransform,
+html.pdj-clean .pdj-views {
+  display: none !important;
+}
+@media (max-width: 740px), (max-height: 490px) {
+  .pdj-views {
+    bottom: max(7px, env(safe-area-inset-bottom));
+    left: max(7px, env(safe-area-inset-left));
+    padding: 2px;
+    gap: 0;
+  }
+  .pdj-views button,
+  .pdj-views a {
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .pdj-views small {
+    font-size: 9px;
+  }
+}
+@media (max-height: 500px) {
+  .pdj-views [data-view] span,
+  .pdj-views [data-view] svg:last-child {
+    display: none;
+  }
+}

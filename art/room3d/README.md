@@ -10,5 +10,5 @@ npm install --prefix . --no-save --package-lock=false @gltf-transform/core@4.2.1
 node pack.mjs
 ```
 
-Open the file's START HERE text for controls. The web clips called Present and Mix are additional arm poses sampled during export. Quiet removes the periodic vertical beat while preserving the wrist trajectories.
+Open the file's START HERE text for controls. The web clips called Present and Mix are additional arm poses sampled during export. Quiet removes the periodic vertical beat while preserving the wrist trajectories. Phone and Monitor are also baked from the same IK controls. The web scene supplies the moving phone and status LEDs.
 
